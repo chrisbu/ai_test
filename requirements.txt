@@ -1,0 +1,11 @@
+# mcp server
+fastapi
+uvicorn
+pydantic
+
+# agent
+autogen-agentchat>=0.7
+autogen-ext[openai]>=0.7 # required for my example with open-ai - AWS probably different?
+requests
+schedule # for the example to run every 5 minutes
+pydantic # as per avbove
