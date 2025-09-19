@@ -88,7 +88,7 @@ def list_files_impl(path: str) -> List[str]:
         raise RuntimeError(res.stderr)
     return [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
 
-def describe_folder_impl(path: str, files: List[str]) -> str:
+async def describe_folder_impl(path: str, files: List[str]) -> str:
     """One LLM call (via Autogen client) to describe a folder based on its name + sample file names."""
     sys_msg = (
         "You explain what common project folders are for. "
@@ -99,7 +99,7 @@ def describe_folder_impl(path: str, files: List[str]) -> str:
         f"Files (sample): {', '.join(files[:50]) if files else '(none)'}\n"
         "What is this folder typically for?"
     )
-    r = model_client.create(
+    r = await model_client.create(
         messages=[
             SystemMessage(content=sys_msg),
             UserMessage(content=user_msg, source="user"),
@@ -154,15 +154,15 @@ TOOLS: List[Dict[str, Any]] = [
 
 # Local dispatcher that actually executes the tools
 
-def dispatch_tool(name: str, args: Dict[str, Any]) -> str:
+async def dispatch_tool(name: str, args: Dict[str, Any]) -> str:
     if name == "list_subfolders":
-        out = list_subfolders_impl(args["path"])
+        out = list_subfolders_impl(args["path"])  # sync HTTP call is fine here
         return json.dumps(out)
     if name == "list_files":
-        out = list_files_impl(args["path"])
+        out = list_files_impl(args["path"])  # sync HTTP call is fine here
         return json.dumps(out)
     if name == "describe_folder":
-        out = describe_folder_impl(args["path"], args.get("files", []))
+        out = await describe_folder_impl(args["path"], args.get("files", []))
         return out
     raise ValueError(f"Unknown tool: {name}")
 
@@ -215,7 +215,7 @@ async def run_job() -> None:
                     except Exception:
                         args = {}
                 try:
-                    result_text = dispatch_tool(name, args)
+                    result_text = await dispatch_tool(name, args)
                     results.append(
                         FunctionExecutionResult(
                             content=result_text,
