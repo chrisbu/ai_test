@@ -253,3 +253,5 @@ if __name__ == "__main__":
     while True:
         schedule.run_pending()
         time.sleep(1)
+        logger.info('Exiting schedule so as not to eat API usage...! Remove break to keep it running forever')
+        break
